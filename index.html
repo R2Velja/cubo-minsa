@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<title>Cubo Efemérides MINSA 2026</title>
+
+<style>
+  :root { --size: 280px; --transition-time: 0.8s; }
+  * { box-sizing: border-box; user-select: none; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(145deg, #0a2a3b 0%, #06314b 100%);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    color: #fff;
+    padding: 20px;
+  }
+  .container { display: flex; flex-direction: column; align-items: center; gap: 30px; }
+  .wrapper { perspective: 1200px; margin: 20px auto; }
+  .cube {
+    position: relative;
+    width: var(--size);
+    height: var(--size);
+    transform-style: preserve-3d;
+    transition: transform var(--transition-time) cubic-bezier(0.25, 0.1, 0.25, 1);
+    cursor: grab;
+  }
+  .cube:active { cursor: grabbing; }
+  .face {
+    position: absolute;
+    width: var(--size);
+    height: var(--size);
+    backface-visibility: visible;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    border-radius: 20px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.5), inset 0 0 0 2px rgba(255,255,255,0.15);
+  }
+  .face-front  { transform: translateZ(calc(var(--size) / 2)); }
+  .face-back   { transform: rotateY(180deg) translateZ(calc(var(--size) / 2)); }
+  .face-right  { transform: rotateY(90deg) translateZ(calc(var(--size) / 2)); }
+  .face-left   { transform: rotateY(-90deg) translateZ(calc(var(--size) / 2)); }
+  .face-top    { transform: rotateX(90deg) translateZ(calc(var(--size) / 2)); }
+  .face-bottom { transform: rotateX(-90deg) translateZ(calc(var(--size) / 2)); }
+  .label {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px);
+    padding: 8px 18px;
+    border-radius: 40px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #f0f9ff;
+    border: 1px solid rgba(255,255,255,0.25);
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .controls { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin-top: 20px; }
+  .btn {
+    background: rgba(255,255,255,0.12);
+    backdrop-filter: blur(4px);
+    border: 1px solid rgba(255,255,255,0.25);
+    padding: 12px 24px;
+    border-radius: 60px;
+    color: white;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .btn:hover { background: rgba(255,255,255,0.25); transform: translateY(-2px); border-color: #ffd966; }
+  .info-panel {
+    background: rgba(0,0,0,0.55);
+    backdrop-filter: blur(12px);
+    padding: 14px 28px;
+    border-radius: 60px;
+    font-size: 14px;
+    text-align: center;
+    border: 1px solid rgba(255,215,0,0.3);
+    max-width: 95%;
+  }
+  @media (max-width: 700px) {
+    :root { --size: 240px; }
+    .label { font-size: 10px; padding: 5px 12px; white-space: nowrap; }
+    .btn { padding: 8px 16px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="info-panel" id="info">📅 Cargando calendario MINSA 2026...</div>
+  <div class="wrapper">
+    <div class="cube" id="cube">
+      <div class="face face-front" id="face0"><div class="label" id="label0"></div></div>
+      <div class="face face-right" id="face1"><div class="label" id="label1"></div></div>
+      <div class="face face-back" id="face2"><div class="label" id="label2"></div></div>
+      <div class="face face-left" id="face3"><div class="label" id="label3"></div></div>
+      <div class="face face-top" id="face4"><div class="label" id="label4"></div></div>
+      <div class="face face-bottom" id="face5"><div class="label" id="label5"></div></div>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="btn" id="btnPrev">◀ Mes anterior</button>
+    <button class="btn" id="btnNext">Mes siguiente ▶</button>
+    <button class="btn" id="btnReset">📍 Mes actual</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// URLs DIRECTAS DE GOOGLE DRIVE (formato correcto para GitHub Pages)
+// ============================================================
+// IMPORTANTE: Estas URLs funcionarán SOLO si el HTML está alojado
+// en GitHub Pages, NO en Google Sites.
+// ============================================================
+
+const imageUrls = {
+  "enero":     "https://drive.google.com/uc?export=download&id=1YWesPoCcoKKdMaHYeEjQUeet5xP_ir9k",
+  "febrero":   "https://drive.google.com/uc?export=download&id=1PQYDImPfG82j55gjOdKk7R3aa-pnaGdv",
+  "marzo":     "https://drive.google.com/uc?export=download&id=18JIUQo6NdmBDxy7N_kPj4veeAk3LrEsk",
+  "abril":     "https://drive.google.com/uc?export=download&id=1SDaS8LHdJfWZSw_M6P_Elc-6ZezDkM8_",
+  "mayo":      "https://drive.google.com/uc?export=download&id=1wILeAnCmL2HcwoXC43gqMQaSZJtcTrcT",
+  "junio":     "https://drive.google.com/uc?export=download&id=1Ziy61U_DSnFKSRlU6lMuIxliDCmgBPWu",
+  "julio":     "https://drive.google.com/uc?export=download&id=1AIF2Wqmr43qT6juQGPhceabp2xo5gOgi",
+  "agosto":    "https://drive.google.com/uc?export=download&id=1a_IePSio73AKrguBLx2fL62uZUbyUVHQ",
+  "septiembre":"https://drive.google.com/uc?export=download&id=1ody_WnQ9gNq5wIK1hB4L_3I1sNbeCQ0Q",
+  "octubre":   "https://drive.google.com/uc?export=download&id=1OTnbLS5jFIW_PmgpVZKlAZt1jg5Gk7j8",
+  "noviembre": "https://drive.google.com/uc?export=download&id=10FxCVFAFJLOY3PzgmVLUAeKCvl0twU9K",
+  "diciembre": "https://drive.google.com/uc?export=download&id=10WLW5kCnioZsuKHMQiodmcEIgE3tb4jF"
+};
+
+const monthNames = [
+  "enero", "febrero", "marzo", "abril", "mayo", "junio",
+  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
+];
+
+const facesOrder = [0, 1, 2, 3, 4, 5];
+let currentStartIndex = 0;
+let isAnimating = false;
+
+function getSixConsecutiveMonths(startIndex) {
+  const result = [];
+  for (let i = 0; i < 6; i++) {
+    const idx = (startIndex + i) % 12;
+    result.push({ index: idx, name: monthNames[idx] });
+  }
+  return result;
+}
+
+function setFaceImage(faceElement, labelElement, monthName) {
+  const imgUrl = imageUrls[monthName];
+  faceElement.style.backgroundImage = `url('${imgUrl}')`;
+  labelElement.textContent = monthName.toUpperCase();
+}
+
+function updateCubeFaces() {
+  const sixMonths = getSixConsecutiveMonths(currentStartIndex);
+  for (let i = 0; i < sixMonths.length; i++) {
+    const month = sixMonths[i];
+    const faceEl = document.getElementById(`face${facesOrder[i]}`);
+    const labelEl = document.getElementById(`label${facesOrder[i]}`);
+    setFaceImage(faceEl, labelEl, month.name);
+  }
+  const infoDiv = document.getElementById("info");
+  const monthNamesDisplay = sixMonths.map(m => m.name.toUpperCase()).join(" → ");
+  infoDiv.innerHTML = `📅 MINSA 2026 · Efemérides de la Salud<br>
+    <strong>Mes frontal: ${sixMonths[0].name.toUpperCase()}</strong><br>
+    <span style="font-size:11px;">${monthNamesDisplay}</span>`;
+}
+
+function rotateCube(faceIndex) {
+  if (isAnimating) return;
+  isAnimating = true;
+  const cube = document.getElementById("cube");
+  let rotateX = 0, rotateY = 0;
+  switch (faceIndex) {
+    case 0: rotateX = 0; rotateY = 0; break;
+    case 1: rotateX = 0; rotateY = -90; break;
+    case 2: rotateX = 0; rotateY = 180; break;
+    case 3: rotateX = 0; rotateY = 90; break;
+    case 4: rotateX = -90; rotateY = 0; break;
+    case 5: rotateX = 90; rotateY = 0; break;
+  }
+  cube.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+  setTimeout(() => { isAnimating = false; }, 700);
+}
+
+function nextMonthBlock() { if (isAnimating) return; currentStartIndex = (currentStartIndex + 1) % 12; updateCubeFaces(); rotateCube(0); }
+function prevMonthBlock() { if (isAnimating) return; currentStartIndex = (currentStartIndex - 1 + 12) % 12; updateCubeFaces(); rotateCube(0); }
+function resetToCurrentMonth() { if (isAnimating) return; const now = new Date(); currentStartIndex = now.getMonth(); updateCubeFaces(); rotateCube(0); }
+
+function init() {
+  const now = new Date();
+  currentStartIndex = now.getMonth();
+  updateCubeFaces();
+  setTimeout(() => { rotateCube(0); }, 300);
+  document.getElementById("btnPrev").addEventListener("click", prevMonthBlock);
+  document.getElementById("btnNext").addEventListener("click", nextMonthBlock);
+  document.getElementById("btnReset").addEventListener("click", resetToCurrentMonth);
+}
+
+window.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
